@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ポケクエファンタジー - 敵キャラ編集・ドット絵変換ツール</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-sub: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #22c55e;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: var(--panel-sub);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 一覧 */
+    .enemy-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .enemy-chip {
+      flex: 0 0 auto;
+      width: 92px;
+      background: var(--panel-sub);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .enemy-chip.active {
+      border-color: var(--accent);
+      background: #172554;
+    }
+    .enemy-chip img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 12px 12px;
+      border-radius: 4px;
+      display: block;
+      margin: 0 auto 4px;
+    }
+    .enemy-chip .name {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .enemy-chip.add-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-style: dashed;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* 属性バッジ */
+    .attr-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-top: 3px;
+      color: #fff;
+    }
+    .attr-無 { background: #64748b; }
+    .attr-火 { background: #ef4444; }
+    .attr-水 { background: #3b82f6; }
+    .attr-草 { background: #22c55e; }
+    .attr-雷 { background: #eab308; color: #1e293b; }
+    .attr-光 { background: #f59e0b; color: #1e293b; }
+    .attr-闇 { background: #7e22ce; }
+
+    /* フォーム */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--panel-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ボタン */
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-green { background: var(--green); }
+    .btn-dark { background: #334155; }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* 画像変換エリア */
+    .canvas-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .canvas-box {
+      background: var(--panel-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .canvas-box canvas {
+      width: 100%;
+      max-width: 160px;
+      aspect-ratio: 1 / 1;
+      image-rendering: pixelated;
+      background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 14px 14px;
+      border-radius: 4px;
+    }
+    .canvas-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .slider-row {
+      margin-top: 8px;
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+    }
+
+    /* 行動リスト */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.7fr 0.7fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    /* コード出力 */
+    pre.code-out {
+      background: var(--panel-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      overflow-x: auto;
+      max-height: 260px;
+      margin: 10px 0 0;
+      color: #a5f3fc;
+      white-space: pre;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16a34a;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ポケクエファンタジー 敵キャラ編集・ドット絵変換ツール</h1>
+  <p>enemies_editor.html（単独動作・localStorage DB・data/enemies.js 連携）</p>
+</header>
+
+<main>
+  <!-- 1. 登録キャラ一覧 -->
+  <section class="card">
+    <div class="card-title">
+      <span>登録キャラ一覧（<span id="enemyCount">0</span>体）</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-dark btn-sm" id="btnDuplicate">複製</button>
+        <button class="btn btn-danger btn-sm" id="btnDelete">削除</button>
+      </div>
+    </div>
+    <div class="enemy-list" id="enemyList"></div>
+  </section>
+
+  <!-- 2. 基本ステータス・属性 -->
+  <section class="card">
+    <div class="card-title">基本ステータス & 属性</div>
+    <div class="grid-2">
+      <div>
+        <label for="fId">キャラID（英数字）</label>
+        <input type="text" id="fId" placeholder="例: oni_warrior" />
+      </div>
+      <div>
+        <label for="fName">名前</label>
+        <input type="text" id="fName" placeholder="例: 鬼武者" />
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <label for="fAttr">属性</label>
+        <select id="fAttr">
+          <option value="無">無</option>
+          <option value="火">火</option>
+          <option value="水">水</option>
+          <option value="草">草</option>
+          <option value="雷">雷</option>
+          <option value="光">光</option>
+          <option value="闇">闇</option>
+        </select>
+      </div>
+      <div>
+        <label for="fAiLevel">AI賢さ</label>
+        <select id="fAiLevel">
+          <option value="1">Lv1: ランダム型</option>
+          <option value="2">Lv2: 条件判断型</option>
+          <option value="3">Lv3: 弱点・回復優先型</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-top:8px;">
+      <div><label for="fHp">HP</label><input type="number" id="fHp" min="1" /></div>
+      <div><label for="fMp">MP</label><input type="number" id="fMp" min="0" /></div>
+      <div><label for="fAtk">ATK（攻）</label><input type="number" id="fAtk" min="0" /></div>
+      <div><label for="fDef">DEF（守）</label><input type="number" id="fDef" min="0" /></div>
+      <div><label for="fSpd">SPD（速）</label><input type="number" id="fSpd" min="0" /></div>
+      <div><label for="fExp">EXP</label><input type="number" id="fExp" min="0" /></div>
+      <div><label for="fGold">GOLD</label><input type="number" id="fGold" min="0" /></div>
+      <div><label for="fImagePath">画像パス</label><input type="text" id="fImagePath" placeholder="images/enemies/..." /></div>
+    </div>
+  </section>
+
+  <!-- 3. 行動AI・魔法確率 -->
+  <section class="card">
+    <div class="card-title">
+      <span>行動パターン・発動確率（weight）</span>
+      <button class="btn btn-sm" id="btnAddAction">＋ 行動追加</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1.4fr 0.7fr 0.7fr auto; gap:6px; font-size:11px; color:var(--muted); margin-bottom:4px;">
+      <span>技ID / 技名</span><span>消費MP</span><span>確率(%)</span><span></span>
+    </div>
+    <div id="actionList"></div>
+  </section>
+
+  <!-- 4. ドット絵変換・レトロ圧縮 -->
+  <section class="card">
+    <div class="card-title">画像レトロ変換コンバーター（JPEG/PNG → 透過ドット絵PNG）</div>
+    <input type="file" id="imgInput" accept="image/*" style="width:100%; font-size:13px;" />
+
+    <div class="canvas-pair">
+      <div class="canvas-box">
+        <canvas id="srcCanvas" width="128" height="128"></canvas>
+        <div class="canvas-meta" id="srcMeta">元画像: 未選択</div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="dstCanvas" width="64" height="64"></canvas>
+        <div class="canvas-meta" id="dstMeta">変換後: -</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:8px;">
+      <div class="slider-row">
+        <label>解像度: <span id="lblSize">64</span>×<span id="lblSize2">64</span> px</label>
+        <input type="range" id="rngSize" min="32" max="128" step="16" value="64" />
+      </div>
+      <div class="slider-row">
+        <label>減色（色数）</label>
+        <select id="selColors">
+          <option value="0">フルカラー</option>
+          <option value="32">32色</option>
+          <option value="16" selected>16色（レトロ風）</option>
+          <option value="8">8色（FC風）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:6px;">
+      <label style="display:flex; align-items:center; gap:6px; color:var(--text); margin-top:6px;">
+        <input type="checkbox" id="chkTransparent" checked /> 背景を自動透過（白系）
+      </label>
+      <div class="slider-row">
+        <label>透過しきい値: <span id="lblThresh">225</span></label>
+        <input type="range" id="rngThresh" min="150" max="250" step="5" value="225" />
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" id="btnApplyImg">このキャラに画像を適用</button>
+      <button class="btn btn-dark" id="btnDownloadPng">透過PNGをダウンロード</button>
+    </div>
+  </section>
+
+  <!-- 5. データ出力 & インポート -->
+  <section class="card">
+    <div class="card-title">data/enemies.js 出力 & 読み込み</div>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="btn btn-green" id="btnCopyJs">enemies.js コードをコピー</button>
+      <button class="btn" id="btnDownloadJs">enemies.js をダウンロード</button>
+      <label class="btn btn-dark" style="margin:0;">
+        既存 enemies.js / JSON 読込
+        <input type="file" id="importInput" accept=".js,.json,.txt" style="display:none;" />
+      </label>
+    </div>
+    <pre class="code-out" id="codeOut"></pre>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = "pokekue_enemies_db_v1";
+
+  const DEFAULT_ENEMIES = [
+    {
+      id: "slime",
+      name: "スライム",
+      attribute: "水",
+      image: "images/enemies/slime.png",
+      maxHp: 25, maxMp: 0, atk: 10, def: 5, spd: 6, exp: 3, gold: 2,
+      aiLevel: 1,
+      actions: [{ skillId: "attack", mp: 0, weight: 100 }],
+      previewDataUrl: ""
+    },
+    {
+      id: "goblin",
+      name: "ゴブリン",
+      attribute: "草",
+      image: "images/enemies/goblin.png",
+      maxHp: 48, maxMp: 6, atk: 18, def: 10, spd: 9, exp: 12, gold: 8,
+      aiLevel: 1,
+      actions: [
+        { skillId: "attack", mp: 0, weight: 70 },
+        { skillId: "power_slash", mp: 3, weight: 30 }
+      ],
+      previewDataUrl: ""
+    },
+    {
+      id: "oni_warrior",
+      name: "鬼武者",
+      attribute: "火",
+      image: "images/enemies/oni_warrior.png",
+      maxHp: 120, maxMp: 15, atk: 35, def: 22, spd: 14, exp: 45, gold: 30,
+      aiLevel: 2,
+      actions: [
+        { skillId: "attack", mp: 0, weight: 60 },
+        { skillId: "fire_slash", mp: 5, weight: 20 },
+        { skillId: "critical", mp: 0, weight: 20 }
+      ],
+      previewDataUrl: ""
+    }
+  ];
+
+  let enemies = loadEnemies();
+  let currentIndex = 0;
+  let loadedImg = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function loadEnemies() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return structuredClone(DEFAULT_ENEMIES);
+  }
+
+  function saveDb() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(enemies));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  function renderList() {
+    $("enemyCount").textContent = enemies.length;
+    const list = $("enemyList");
+    list.innerHTML = "";
+
+    enemies.forEach((en, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "enemy-chip" + (idx === currentIndex ? " active" : "");
+      const imgSrc = en.previewDataUrl || "";
+      btn.innerHTML = `
+        ${imgSrc ? `<img src="${imgSrc}" alt="">` : `<img alt="" style="opacity:.25;">`}
+        <div class="name">${escapeHtml(en.name || en.id)}</div>
+        <span class="attr-badge attr-${escapeHtml(en.attribute || "無")}">${escapeHtml(en.attribute || "無")}</span>
+      `;
+      btn.onclick = () => {
+        currentIndex = idx;
+        renderList();
+        renderForm();
+      };
+      list.appendChild(btn);
+    });
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "enemy-chip add-btn";
+    addBtn.innerHTML = `<div style="font-size:20px;line-height:1;">＋</div><div>新規追加</div>`;
+    addBtn.onclick = () => {
+      const n = enemies.length + 1;
+      enemies.push({
+        id: `enemy_${n}`,
+        name: `新モンスター${n}`,
+        attribute: "無",
+        image: `images/enemies/enemy_${n}.png`,
+        maxHp: 30, maxMp: 0, atk: 12, def: 6, spd: 8, exp: 5, gold: 4,
+        aiLevel: 1,
+        actions: [{ skillId: "attack", mp: 0, weight: 100 }],
+        previewDataUrl: ""
+      });
+      currentIndex = enemies.length - 1;
+      saveDb();
+      renderList();
+      renderForm();
+      renderCode();
+      showToast("新規キャラを追加しました");
+    };
+    list.appendChild(addBtn);
+  }
+
+  function renderForm() {
+    const en = enemies[currentIndex];
+    if (!en) return;
+    $("fId").value = en.id || "";
+    $("fName").value = en.name || "";
+    $("fAttr").value = en.attribute || "無";
+    $("fAiLevel").value = String(en.aiLevel || 1);
+    $("fHp").value = en.maxHp ?? 1;
+    $("fMp").value = en.maxMp ?? 0;
+    $("fAtk").value = en.atk ?? 0;
+    $("fDef").value = en.def ?? 0;
+    $("fSpd").value = en.spd ?? 0;
+    $("fExp").value = en.exp ?? 0;
+    $("fGold").value = en.gold ?? 0;
+    $("fImagePath").value = en.image || `images/enemies/${en.id}.png`;
+    renderActions();
+  }
+
+  function renderActions() {
+    const en = enemies[currentIndex];
+    const box = $("actionList");
+    box.innerHTML = "";
+    (en.actions || []).forEach((act, i) => {
+      const row = document.createElement("div");
+      row.className = "action-row";
+      row.innerHTML = `
+        <input type="text" value="${escapeHtml(act.skillId || "")}" data-k="skillId" placeholder="attack" />
+        <input type="number" value="${act.mp ?? 0}" min="0" data-k="mp" />
+        <input type="number" value="${act.weight ?? 0}" min="0" max="100" data-k="weight" />
+        <button type="button" class="btn btn-danger btn-sm">×</button>
+      `;
+      row.querySelectorAll("input").forEach((inp) => {
+        inp.oninput = () => {
+          const k = inp.dataset.k;
+          en.actions[i][k] = k === "skillId" ? inp.value : Number(inp.value) || 0;
+          saveDb();
+          renderCode();
+        };
+      });
+      row.querySelector("button").onclick = () => {
+        en.actions.splice(i, 1);
+        saveDb();
+        renderActions();
+        renderCode();
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function bindFormInputs() {
+    const map = [
+      ["fId", "id", false],
+      ["fName", "name", false],
+      ["fAttr", "attribute", false],
+      ["fAiLevel", "aiLevel", true],
+      ["fHp", "maxHp", true],
+      ["fMp", "maxMp", true],
+      ["fAtk", "atk", true],
+      ["fDef", "def", true],
+      ["fSpd", "spd", true],
+      ["fExp", "exp", true],
+      ["fGold", "gold", true],
+      ["fImagePath", "image", false]
+    ];
+    map.forEach(([elId, key, isNum]) => {
+      $(elId).addEventListener("input", () => {
+        const en = enemies[currentIndex];
+        if (!en) return;
+        en[key] = isNum ? (Number($(elId).value) || 0) : $(elId).value;
+        if (key === "id") {
+          en.image = `images/enemies/${en.id}.png`;
+          $("fImagePath").value = en.image;
+        }
+        saveDb();
+        renderList();
+        renderCode();
+      });
+    });
+
+    $("btnAddAction").onclick = () => {
+      const en = enemies[currentIndex];
+      if (!en.actions) en.actions = [];
+      en.actions.push({ skillId: "mera", mp: 2, weight: 20 });
+      saveDb();
+      renderActions();
+      renderCode();
+    };
+
+    $("btnDuplicate").onclick = () => {
+      const en = structuredClone(enemies[currentIndex]);
+      en.id += "_copy";
+      en.name += "・改";
+      en.image = `images/enemies/${en.id}.png`;
+      enemies.push(en);
+      currentIndex = enemies.length - 1;
+      saveDb();
+      renderList();
+      renderForm();
+      renderCode();
+      showToast("複製しました");
+    };
+
+    $("btnDelete").onclick = () => {
+      if (enemies.length <= 1) {
+        showToast("最低1体は残してください");
+        return;
+      }
+      enemies.splice(currentIndex, 1);
+      currentIndex = Math.max(0, currentIndex - 1);
+      saveDb();
+      renderList();
+      renderForm();
+      renderCode();
+      showToast("削除しました");
+    };
+  }
+
+  /* 画像ドット絵変換 */
+  function convertImage() {
+    if (!loadedImg) return;
+    const size = Number($("rngSize").value);
+    const colors = Number($("selColors").value);
+    const transparent = $("chkTransparent").checked;
+    const thresh = Number($("rngThresh").value);
+
+    $("lblSize").textContent = size;
+    $("lblSize2").textContent = size;
+    $("lblThresh").textContent = thresh;
+
+    const src = $("srcCanvas");
+    const sctx = src.getContext("2d");
+    sctx.clearRect(0, 0, src.width, src.height);
+    const ratio = Math.min(src.width / loadedImg.width, src.height / loadedImg.height);
+    const sw = loadedImg.width * ratio;
+    const sh = loadedImg.height * ratio;
+    sctx.drawImage(loadedImg, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh);
+
+    const dst = $("dstCanvas");
+    dst.width = size;
+    dst.height = size;
+    const dctx = dst.getContext("2d");
+    dctx.imageSmoothingEnabled = false;
+    dctx.clearRect(0, 0, size, size);
+
+    const dratio = Math.min(size / loadedImg.width, size / loadedImg.height);
+    const dw = Math.round(loadedImg.width * dratio);
+    const dh = Math.round(loadedImg.height * dratio);
+    dctx.drawImage(loadedImg, Math.floor((size - dw) / 2), Math.floor((size - dh) / 2), dw, dh);
+
+    const imgData = dctx.getImageData(0, 0, size, size);
+    const d = imgData.data;
+
+    const step = colors > 0 ? Math.max(1, Math.floor(255 / Math.cbrt(colors))) : 1;
+
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+      if (a < 30) continue;
+
+      if (transparent && r >= thresh && g >= thresh && b >= thresh) {
+        d[i + 3] = 0;
+        continue;
+      }
+
+      if (colors > 0) {
+        d[i] = Math.round(r / step) * step;
+        d[i + 1] = Math.round(g / step) * step;
+        d[i + 2] = Math.round(b / step) * step;
+      }
+    }
+    dctx.putImageData(imgData, 0, 0);
+
+    const url = dst.toDataURL("image/png");
+    const kb = ((url.length * 0.75) / 1024).toFixed(1);
+    $("dstMeta").textContent = `${size}×${size}px / 約${kb}KB`;
+  }
+
+  function bindImageEvents() {
+    $("imgInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      $("srcMeta").textContent = `${file.name} (${(file.size / 1024).toFixed(0)}KB)`;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          convertImage();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    ["rngSize", "selColors", "chkTransparent", "rngThresh"].forEach((id) => {
+      $(id).addEventListener("input", convertImage);
+      $(id).addEventListener("change", convertImage);
+    });
+
+    $("btnApplyImg").onclick = () => {
+      if (!loadedImg) {
+        showToast("先に画像を選択してください");
+        return;
+      }
+      const dataUrl = $("dstCanvas").toDataURL("image/png");
+      enemies[currentIndex].previewDataUrl = dataUrl;
+      saveDb();
+      renderList();
+      showToast("キャラに画像を適用しました");
+    };
+
+    $("btnDownloadPng").onclick = () => {
+      if (!loadedImg) {
+        showToast("先に画像を選択してください");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = $("dstCanvas").toDataURL("image/png");
+      a.download = `${enemies[currentIndex].id || "enemy"}.png`;
+      a.click();
+    };
+  }
+
+  /* コード出力 & 読込 */
+  function buildJsCode() {
+    const clean = enemies.map(({ previewDataUrl, ...rest }) => rest);
+    return `// data/enemies.js\nconst ENEMIES = ${JSON.stringify(clean, null, 2)};\n`;
+  }
+
+  function renderCode() {
+    $("codeOut").textContent = buildJsCode();
+  }
+
+  function bindExportEvents() {
+    $("btnCopyJs").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(buildJsCode());
+        showToast("enemies.js コードをコピーしました");
+      } catch (e) {
+        showToast("コピーに失敗しました");
+      }
+    };
+
+    $("btnDownloadJs").onclick = () => {
+      const blob = new Blob([buildJsCode()], { type: "text/javascript" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "enemies.js";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    $("importInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          let txt = reader.result.trim();
+          const m = txt.match(/\[[\s\S]*\]/);
+          if (!m) throw new Error("配列が見つかりません");
+          const parsed = JSON.parse(m[0]);
+          if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("空データ");
+          enemies = parsed;
+          currentIndex = 0;
+          saveDb();
+          renderList();
+          renderForm();
+          renderCode();
+          showToast(`${enemies.length}体を読み込みました`);
+        } catch (err) {
+          showToast("読み込み形式エラーです");
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  bindFormInputs();
+  bindImageEvents();
+  bindExportEvents();
+  renderList();
+  renderForm();
+  renderCode();
+</script>
+</body>
+</html>

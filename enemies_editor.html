@@ -34,7 +34,7 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* 赤線より上：上部固定ヘッダー（タイトル＋横スライド一覧） */
+    /* 赤線より上：上部固定ヘッダー */
     .top-header {
       position: sticky;
       top: 0;
@@ -86,9 +86,7 @@
       border-color: rgba(239, 68, 68, 0.45);
     }
 
-    .roster-block {
-      padding: 2px 14px 10px;
-    }
+    .roster-block { padding: 2px 14px 10px; }
 
     .roster-bar {
       display: flex;
@@ -229,6 +227,7 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 10px;
+      flex-wrap: wrap;
     }
 
     .hero-preview {
@@ -320,6 +319,19 @@
       padding: 8px 9px;
       font-size: 14px;
       outline: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    /* 未入力（ブランク）は薄い赤で表示 */
+    input.is-blank,
+    select.is-blank {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.65);
+    }
+
+    input.is-blank::placeholder {
+      color: #fca5a5;
+      opacity: 0.85;
     }
 
     input[type="range"] {
@@ -353,7 +365,8 @@
     .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
     .btn-success { background: #15803d; border-color: #22c55e; color: #fff; }
     .btn-danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
-    .btn-xs { padding: 2px 6px; font-size: 10px; border-radius: 6px; }
+    .btn-warn { background: #92400e; border-color: #f59e0b; color: #fef3c7; }
+    .btn-xs { padding: 3px 7px; font-size: 10px; border-radius: 6px; }
 
     .add-field-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
@@ -381,9 +394,7 @@
       border-radius: 6px;
     }
 
-    #pixelCanvas.pixelated {
-      image-rendering: pixelated;
-    }
+    #pixelCanvas.pixelated { image-rendering: pixelated; }
 
     .btn-row-2 {
       display: grid;
@@ -449,6 +460,7 @@
     <section class="panel">
       <div class="panel-header">
         <h2 class="section-title">基本ステータス &amp; 属性</h2>
+        <button class="btn btn-warn btn-xs" id="btnBlankStatus">現キャラをブランク化</button>
       </div>
 
       <div class="hero-preview">
@@ -461,11 +473,12 @@
       </div>
 
       <div class="grid-2" id="basicFieldsGrid">
-        <div class="field"><label for="f_id">キャラID (英数字)</label><input type="text" id="f_id" /></div>
-        <div class="field"><label for="f_name">名前</label><input type="text" id="f_name" /></div>
+        <div class="field"><label for="f_id">キャラID (英数字)</label><input type="text" id="f_id" placeholder="未入力" /></div>
+        <div class="field"><label for="f_name">名前</label><input type="text" id="f_name" placeholder="未入力" /></div>
         <div class="field">
           <label for="f_attr">属性</label>
           <select id="f_attr">
+            <option value="">未選択</option>
             <option value="無">無</option><option value="火">火</option><option value="水">水</option>
             <option value="草">草</option><option value="雷">雷</option><option value="光">光</option><option value="闇">闇</option>
           </select>
@@ -473,19 +486,20 @@
         <div class="field">
           <label for="f_ai">AI賢さ</label>
           <select id="f_ai">
+            <option value="">未選択</option>
             <option value="1">Lv1: ランダム型</option>
             <option value="2">Lv2: 条件判断型</option>
             <option value="3">Lv3: 戦術型</option>
           </select>
         </div>
-        <div class="field"><label for="f_hp">HP</label><input type="number" id="f_hp" inputmode="numeric" /></div>
-        <div class="field"><label for="f_mp">MP</label><input type="number" id="f_mp" inputmode="numeric" /></div>
-        <div class="field"><label for="f_atk">ATK (攻)</label><input type="number" id="f_atk" inputmode="numeric" /></div>
-        <div class="field"><label for="f_def">DEF (守)</label><input type="number" id="f_def" inputmode="numeric" /></div>
-        <div class="field"><label for="f_spd">SPD (速)</label><input type="number" id="f_spd" inputmode="numeric" /></div>
-        <div class="field"><label for="f_exp">EXP</label><input type="number" id="f_exp" inputmode="numeric" /></div>
-        <div class="field"><label for="f_gold">GOLD</label><input type="number" id="f_gold" inputmode="numeric" /></div>
-        <div class="field"><label for="f_image">画像パス</label><input type="text" id="f_image" /></div>
+        <div class="field"><label for="f_hp">HP</label><input type="number" id="f_hp" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_mp">MP</label><input type="number" id="f_mp" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_atk">ATK (攻)</label><input type="number" id="f_atk" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_def">DEF (守)</label><input type="number" id="f_def" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_spd">SPD (速)</label><input type="number" id="f_spd" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_exp">EXP</label><input type="number" id="f_exp" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_gold">GOLD</label><input type="number" id="f_gold" inputmode="numeric" placeholder="未入力" /></div>
+        <div class="field"><label for="f_image">画像パス</label><input type="text" id="f_image" placeholder="未入力" /></div>
       </div>
 
       <div class="grid-2" id="customFieldsGrid" style="margin-top: 10px;"></div>
@@ -678,6 +692,14 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function syncBlankHighlight() {
+      const targets = document.querySelectorAll('#basicFieldsGrid input, #basicFieldsGrid select, #customFieldsGrid input');
+      targets.forEach((el) => {
+        const isEmpty = String(el.value ?? '').trim() === '';
+        el.classList.toggle('is-blank', isEmpty);
+      });
+    }
+
     function renderRoster() {
       const list = $('rosterList');
       $('rosterTitle').textContent = `登録キャラ一覧 (${enemies.length}体)`;
@@ -687,10 +709,11 @@
         const card = document.createElement('div');
         card.className = 'roster-card' + (idx === selectedIndex ? ' active' : '');
         const imgHtml = e.previewDataUrl ? `<img src="${e.previewDataUrl}" alt="" />` : '';
+        const attrLabel = e.attr || '無';
         card.innerHTML = `
           <div class="thumb-box checker-bg">${imgHtml}</div>
           <div class="card-name">${escapeHtml(e.name || '名称未設定')}</div>
-          <span class="attr-badge attr-${escapeHtml(e.attr || '無')}">${escapeHtml(e.attr || '無')}</span>
+          <span class="attr-badge attr-${escapeHtml(attrLabel)}">${escapeHtml(attrLabel)}</span>
         `;
         card.onclick = () => { selectedIndex = idx; renderAll(); };
         list.appendChild(card);
@@ -703,14 +726,24 @@
         const n = enemies.length + 1;
         const id = `enemy_${String(n).padStart(3, '0')}`;
         enemies.push({
-          id, name: `新モンスター${n}`, attr: '無', ai: 1,
-          hp: 50, mp: 0, atk: 15, def: 8, spd: 10, exp: 10, gold: 5,
-          image: `images/enemies/${id}.png`,
-          actions: [{ skill: 'attack', mp: 0, weight: 100 }], previewDataUrl: ''
+          id,
+          name: '',
+          attr: '',
+          ai: '',
+          hp: '',
+          mp: '',
+          atk: '',
+          def: '',
+          spd: '',
+          exp: '',
+          gold: '',
+          image: '',
+          actions: [{ skill: 'attack', mp: 0, weight: 100 }],
+          previewDataUrl: ''
         });
         selectedIndex = enemies.length - 1;
         saveAll(); renderAll();
-        showToast('新規キャラを追加しました');
+        showToast('新規キャラ（ブランク）を追加しました');
       };
       list.appendChild(addCard);
     }
@@ -723,9 +756,10 @@
         : `<div class="hero-img-empty">画像未設定</div>`;
       $('heroName').textContent = e.name || '名称未設定';
       $('heroId').textContent = e.id || '-';
+      const attrLabel = e.attr || '無';
       const badge = $('heroAttr');
-      badge.textContent = e.attr || '無';
-      badge.className = `attr-badge attr-${e.attr || '無'}`;
+      badge.textContent = attrLabel;
+      badge.className = `attr-badge attr-${attrLabel}`;
     }
 
     function renderBasicForm() {
@@ -733,8 +767,8 @@
       if (!e) return;
       $('f_id').value = e.id ?? '';
       $('f_name').value = e.name ?? '';
-      $('f_attr').value = e.attr ?? '無';
-      $('f_ai').value = String(e.ai ?? 1);
+      $('f_attr').value = e.attr ?? '';
+      $('f_ai').value = e.ai === '' || e.ai === undefined || e.ai === null ? '' : String(e.ai);
       $('f_hp').value = e.hp ?? '';
       $('f_mp').value = e.mp ?? '';
       $('f_atk').value = e.atk ?? '';
@@ -743,6 +777,7 @@
       $('f_exp').value = e.exp ?? '';
       $('f_gold').value = e.gold ?? '';
       $('f_image').value = e.image ?? '';
+      syncBlankHighlight();
     }
 
     function renderCustomFields() {
@@ -768,6 +803,7 @@
           if (input.value === '') delete e[f.key];
           else e[f.key] = f.type === 'number' ? Number(input.value) : input.value;
           saveAll();
+          syncBlankHighlight();
         };
         div.querySelector('[data-del-field]').onclick = () => {
           if (!confirm(`項目「${f.label} (${f.key})」を削除しますか？`)) return;
@@ -779,6 +815,7 @@
         };
         grid.appendChild(div);
       });
+      syncBlankHighlight();
     }
 
     function renderActions() {
@@ -813,6 +850,15 @@
       const clean = enemies.map((item) => {
         const copy = { ...item };
         delete copy.previewDataUrl;
+        ['ai', 'hp', 'mp', 'atk', 'def', 'spd', 'exp', 'gold'].forEach((k) => {
+          if (copy[k] === '' || copy[k] === undefined || Number.isNaN(Number(copy[k]))) {
+            copy[k] = 0;
+          } else {
+            copy[k] = Number(copy[k]);
+          }
+        });
+        if (!copy.attr) copy.attr = '無';
+        if (!copy.name) copy.name = copy.id || '名称未設定';
         return copy;
       });
       return `const ENEMIES = ${JSON.stringify(clean, null, 2)};\n`;
@@ -838,12 +884,28 @@
         const handler = () => {
           const e = enemies[selectedIndex];
           if (!e) return;
-          e[key] = type === 'number' ? Number(el.value || 0) : el.value;
-          saveAll(); renderRoster(); renderHeroPreview();
+          if (type === 'number') {
+            e[key] = el.value === '' ? '' : Number(el.value);
+          } else {
+            e[key] = el.value;
+          }
+          saveAll(); renderRoster(); renderHeroPreview(); syncBlankHighlight();
         };
         el.oninput = handler; el.onchange = handler;
       });
     }
+
+    $('btnBlankStatus').onclick = () => {
+      const e = enemies[selectedIndex];
+      if (!e) return;
+      if (!confirm(`「${e.name || e.id}」のステータスをブランクにしますか？`)) return;
+      ['name', 'attr', 'ai', 'hp', 'mp', 'atk', 'def', 'spd', 'exp', 'gold', 'image'].forEach((k) => {
+        e[k] = '';
+      });
+      customFields.forEach((f) => { delete e[f.key]; });
+      saveAll(); renderAll();
+      showToast('ステータスをブランクにしました');
+    };
 
     function updateRangeLabels() {
       $('zoomVal').textContent = `${$('zoomRange').value}%`;
@@ -946,7 +1008,8 @@
       const e = enemies[selectedIndex];
       if (!e) return;
       const copy = JSON.parse(JSON.stringify(e));
-      copy.id = `${e.id}_copy`; copy.name = `${e.name}2`;
+      copy.id = `${e.id || 'enemy'}_copy`;
+      if (copy.name) copy.name = `${copy.name}2`;
       enemies.splice(selectedIndex + 1, 0, copy);
       selectedIndex += 1;
       saveAll(); renderAll();
@@ -956,7 +1019,7 @@
     $('btnDelete').onclick = () => {
       if (enemies.length <= 1) { showToast('最低1体は必要です'); return; }
       const e = enemies[selectedIndex];
-      if (!confirm(`「${e.name}」を削除しますか？`)) return;
+      if (!confirm(`「${e.name || e.id}」を削除しますか？`)) return;
       enemies.splice(selectedIndex, 1);
       selectedIndex = Math.max(0, selectedIndex - 1);
       saveAll(); renderAll();
@@ -973,7 +1036,7 @@
       customFields.push({ key, label, type });
       $('newFieldKey').value = ''; $('newFieldLabel').value = '';
       saveAll(); renderCustomFields();
-      showToast('項目を追加しました（既存キャラは空白）');
+      showToast('項目を追加しました（既存キャラはブランク）');
     };
 
     $('btnAddAction').onclick = () => {

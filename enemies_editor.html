@@ -25,7 +25,7 @@
       padding: 0;
       width: 100%;
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
@@ -34,11 +34,17 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* 赤線より上：ヘッダー＋横スライド一覧を一体化 */
+    /* 赤線より上：上部固定ヘッダー（タイトル＋横スライド一覧） */
     .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
       width: 100%;
-      background: #0f172a;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border-bottom: 2px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
 
     .header-title-row {
@@ -46,27 +52,27 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
-      padding: 12px 14px 8px;
+      padding: 10px 14px 6px;
     }
 
     .app-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.25;
       word-break: break-word;
     }
 
     .app-subtitle {
-      margin: 3px 0 0;
-      font-size: 11px;
+      margin: 2px 0 0;
+      font-size: 10px;
       color: var(--muted);
     }
 
     .save-badge {
       flex-shrink: 0;
-      font-size: 11px;
-      padding: 3px 8px;
+      font-size: 10px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: rgba(34, 197, 94, 0.16);
       color: #86efac;
@@ -81,7 +87,7 @@
     }
 
     .roster-block {
-      padding: 4px 14px 12px;
+      padding: 2px 14px 10px;
     }
 
     .roster-bar {
@@ -89,7 +95,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .section-title {
@@ -107,21 +113,21 @@
 
     .roster-scroll {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       overflow-x: auto;
       overflow-y: hidden;
-      padding-bottom: 4px;
+      padding-bottom: 2px;
       -webkit-overflow-scrolling: touch;
       scroll-snap-type: x proximity;
     }
 
     .roster-card {
-      flex: 0 0 92px;
+      flex: 0 0 82px;
       scroll-snap-align: start;
       background: var(--panel);
       border: 2px solid var(--border);
       border-radius: 10px;
-      padding: 8px 6px;
+      padding: 6px 4px;
       text-align: center;
       cursor: pointer;
       user-select: none;
@@ -139,7 +145,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 112px;
+      min-height: 92px;
       color: var(--muted);
     }
 
@@ -155,9 +161,9 @@
     }
 
     .thumb-box {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 6px;
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 4px;
       border-radius: 6px;
       display: flex;
       align-items: center;
@@ -169,11 +175,10 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      image-rendering: pixelated;
     }
 
     .card-name {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -182,8 +187,8 @@
 
     .attr-badge {
       display: inline-block;
-      margin-top: 4px;
-      padding: 1px 7px;
+      margin-top: 2px;
+      padding: 1px 6px;
       border-radius: 999px;
       font-size: 10px;
       font-weight: 700;
@@ -253,7 +258,6 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      image-rendering: pixelated;
     }
 
     .hero-img-empty {
@@ -283,6 +287,24 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #0d1426;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
     }
 
     input[type="text"],
@@ -321,7 +343,7 @@
       background: var(--panel-2);
       color: var(--text);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -355,8 +377,12 @@
     #pixelCanvas {
       width: 192px;
       height: 192px;
-      image-rendering: pixelated;
+      object-fit: contain;
       border-radius: 6px;
+    }
+
+    #pixelCanvas.pixelated {
+      image-rendering: pixelated;
     }
 
     .btn-row-2 {
@@ -395,12 +421,12 @@
 </head>
 <body>
 
-  <!-- 赤線より上：ヘッダー（タイトル＋横スライド一覧） -->
+  <!-- 赤線より上：上部固定ヘッダー -->
   <header class="top-header">
     <div class="header-title-row">
       <div>
         <h1 class="app-title">ポケクエファンタジー 敵キャラ編集</h1>
-        <p class="app-subtitle">ドット絵変換・localStorage保存・data/enemies.js 連携</p>
+        <p class="app-subtitle">ドット絵・イラスト変換 / localStorage保存 / enemies.js連携</p>
       </div>
       <span id="saveBadge" class="save-badge">保存済み</span>
     </div>
@@ -487,10 +513,10 @@
       <div class="action-list" id="actionList"></div>
     </section>
 
-    <!-- 画像調整（前回のスライダー＆輪郭/透過/色数調整仕様） -->
+    <!-- 画像変換（ドット〜イラスト高解像度対応） -->
     <section class="panel">
       <div class="panel-header">
-        <h2 class="section-title">画像レトロ変換コンバーター</h2>
+        <h2 class="section-title">画像レトロ変換 / 高解像度調整</h2>
         <button class="btn btn-xs" id="btnResetImgParams">調整リセット</button>
       </div>
       <div class="grid-2">
@@ -499,12 +525,16 @@
           <input type="file" id="imgInput" accept="image/*" style="padding: 6px; font-size: 12px;" />
         </div>
         <div class="field">
-          <label for="pixelSize">ドット解像度</label>
+          <label for="pixelSize">解像度</label>
           <select id="pixelSize">
-            <option value="32">32 × 32</option>
-            <option value="48">48 × 48</option>
-            <option value="64" selected>64 × 64</option>
+            <option value="32">32 × 32 (ドット)</option>
+            <option value="48">48 × 48 (ドット)</option>
+            <option value="64" selected>64 × 64 (ドット)</option>
             <option value="96">96 × 96</option>
+            <option value="128">128 × 128 (精細)</option>
+            <option value="192">192 × 192 (高精細)</option>
+            <option value="256">256 × 256 (イラスト)</option>
+            <option value="orig">原寸 (イラスト)</option>
           </select>
         </div>
         <div class="field">
@@ -525,16 +555,21 @@
         </div>
         <div class="field">
           <div class="field-label-row"><label for="offsetXRange">横位置</label><span class="range-val" id="offsetXVal">0</span></div>
-          <input type="range" id="offsetXRange" min="-32" max="32" value="0" />
+          <input type="range" id="offsetXRange" min="-64" max="64" value="0" />
         </div>
         <div class="field">
           <div class="field-label-row"><label for="offsetYRange">縦位置</label><span class="range-val" id="offsetYVal">0</span></div>
-          <input type="range" id="offsetYRange" min="-32" max="32" value="0" />
+          <input type="range" id="offsetYRange" min="-64" max="64" value="0" />
         </div>
       </div>
 
+      <label class="check-row">
+        <input type="checkbox" id="smoothMode" />
+        <span>イラスト優先モード（減色OFF・なめらか補間）</span>
+      </label>
+
       <div class="canvas-preview-wrap checker-bg">
-        <canvas id="pixelCanvas" width="64" height="64"></canvas>
+        <canvas id="pixelCanvas" width="64" height="64" class="pixelated"></canvas>
       </div>
       <div class="btn-row-2">
         <button class="btn btn-primary" id="btnApplyImg">このキャラに画像を適用</button>
@@ -663,7 +698,7 @@
 
       const addCard = document.createElement('div');
       addCard.className = 'roster-card add-card';
-      addCard.innerHTML = `<div style="font-size:22px;line-height:1;">＋</div><div style="font-size:11px;margin-top:4px;">新規追加</div>`;
+      addCard.innerHTML = `<div style="font-size:20px;line-height:1;">＋</div><div style="font-size:10px;margin-top:4px;">新規追加</div>`;
       addCard.onclick = () => {
         const n = enemies.length + 1;
         const id = `enemy_${String(n).padStart(3, '0')}`;
@@ -821,8 +856,16 @@
 
     function convertImageToPixel() {
       updateRangeLabels();
+      const canvas = $('pixelCanvas');
+      const smooth = $('smoothMode').checked;
+      canvas.classList.toggle('pixelated', !smooth);
+
       if (!sourceImg) return;
-      const size = Number($('pixelSize').value) || 64;
+      const sizeVal = $('pixelSize').value;
+      const maxDim = sizeVal === 'orig' ? Math.max(sourceImg.width, sourceImg.height) : Number(sizeVal);
+      const cw = sizeVal === 'orig' ? sourceImg.width : maxDim;
+      const ch = sizeVal === 'orig' ? sourceImg.height : maxDim;
+
       const zoom = Number($('zoomRange').value) / 100;
       const tol = Number($('bgTolRange').value);
       const steps = Math.max(2, Number($('colorRange').value));
@@ -830,23 +873,24 @@
       const ox = Number($('offsetXRange').value);
       const oy = Number($('offsetYRange').value);
 
-      const canvas = $('pixelCanvas');
-      canvas.width = size; canvas.height = size;
+      canvas.width = cw;
+      canvas.height = ch;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, size, size);
+      ctx.imageSmoothingEnabled = smooth;
+      if (smooth) ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, cw, ch);
 
       ctx.save();
       ctx.filter = `contrast(${contrast})`;
-      const ratio = Math.min(size / sourceImg.width, size / sourceImg.height) * zoom;
+      const ratio = Math.min(cw / sourceImg.width, ch / sourceImg.height) * zoom;
       const w = Math.max(1, Math.round(sourceImg.width * ratio));
       const h = Math.max(1, Math.round(sourceImg.height * ratio));
-      const x = Math.floor((size - w) / 2) + ox;
-      const y = Math.floor((size - h) / 2) + oy;
+      const x = Math.floor((cw - w) / 2) + ox;
+      const y = Math.floor((ch - h) / 2) + oy;
       ctx.drawImage(sourceImg, x, y, w, h);
       ctx.restore();
 
-      const imgData = ctx.getImageData(0, 0, size, size);
+      const imgData = ctx.getImageData(0, 0, cw, ch);
       const d = imgData.data;
       const bgR = d[0], bgG = d[1], bgB = d[2];
       const q = 255 / (steps - 1);
@@ -856,13 +900,28 @@
         const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
         if (tol > 0 && dist <= tol) {
           d[i + 3] = 0;
-        } else {
+        } else if (!smooth) {
           d[i] = Math.round(Math.round(d[i] / q) * q);
           d[i + 1] = Math.round(Math.round(d[i + 1] / q) * q);
           d[i + 2] = Math.round(Math.round(d[i + 2] / q) * q);
         }
       }
       ctx.putImageData(imgData, 0, 0);
+    }
+
+    function makePreviewDataUrl(srcCanvas) {
+      const maxSave = 128;
+      if (srcCanvas.width <= maxSave && srcCanvas.height <= maxSave) {
+        return srcCanvas.toDataURL('image/png');
+      }
+      const tmp = document.createElement('canvas');
+      const r = Math.min(maxSave / srcCanvas.width, maxSave / srcCanvas.height);
+      tmp.width = Math.max(1, Math.round(srcCanvas.width * r));
+      tmp.height = Math.max(1, Math.round(srcCanvas.height * r));
+      const tctx = tmp.getContext('2d');
+      tctx.imageSmoothingEnabled = $('smoothMode').checked;
+      tctx.drawImage(srcCanvas, 0, 0, tmp.width, tmp.height);
+      return tmp.toDataURL('image/png');
     }
 
     $('btnResetImgParams').onclick = () => {
@@ -873,11 +932,12 @@
       $('contrastRange').value = '110';
       $('offsetXRange').value = '0';
       $('offsetYRange').value = '0';
+      $('smoothMode').checked = false;
       convertImageToPixel();
       showToast('画像調整をリセットしました');
     };
 
-    ['pixelSize', 'zoomRange', 'bgTolRange', 'colorRange', 'contrastRange', 'offsetXRange', 'offsetYRange'].forEach((id) => {
+    ['pixelSize', 'zoomRange', 'bgTolRange', 'colorRange', 'contrastRange', 'offsetXRange', 'offsetYRange', 'smoothMode'].forEach((id) => {
       $(id).oninput = convertImageToPixel;
       $(id).onchange = convertImageToPixel;
     });
@@ -939,7 +999,7 @@
     $('btnApplyImg').onclick = () => {
       const e = enemies[selectedIndex];
       if (!e) return;
-      e.previewDataUrl = $('pixelCanvas').toDataURL('image/png');
+      e.previewDataUrl = makePreviewDataUrl($('pixelCanvas'));
       saveAll(); renderRoster(); renderHeroPreview();
       showToast('画像をキャラに適用しました');
     };

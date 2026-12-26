@@ -34,7 +34,6 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* 赤線より上：上部固定ヘッダー */
     .top-header {
       position: sticky;
       top: 0;
@@ -202,7 +201,6 @@
     .attr-闇 { background: #7c3aed; }
     .attr-無 { background: #64748b; }
 
-    /* 赤線より下：スマホ横幅100%に固定 */
     .main-container {
       width: 100%;
       max-width: 100%;
@@ -322,7 +320,6 @@
       transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    /* 未入力（ブランク）は薄い赤で表示 */
     input.is-blank,
     select.is-blank {
       background: rgba(239, 68, 68, 0.16);
@@ -408,6 +405,12 @@
       font-weight: 700;
     }
 
+    .backup-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -432,7 +435,6 @@
 </head>
 <body>
 
-  <!-- 赤線より上：上部固定ヘッダー -->
   <header class="top-header">
     <div class="header-title-row">
       <div>
@@ -454,7 +456,6 @@
     </div>
   </header>
 
-  <!-- 赤線より下：スマホ横幅100%に固定 -->
   <main class="main-container">
 
     <section class="panel">
@@ -527,7 +528,6 @@
       <div class="action-list" id="actionList"></div>
     </section>
 
-    <!-- 画像変換（ドット〜イラスト高解像度対応） -->
     <section class="panel">
       <div class="panel-header">
         <h2 class="section-title">画像レトロ変換 / 高解像度調整</h2>
@@ -599,10 +599,15 @@
         <button class="btn btn-primary" id="btnCopyJs">enemies.js コピー</button>
         <button class="btn btn-success" id="btnDownloadJs">enemies.js 保存</button>
       </div>
+      <div class="btn-row-2" style="margin-bottom: 8px;">
+        <button class="btn" id="btnDownloadBackup">日付付き退避保存</button>
+        <button class="btn btn-warn" id="btnRestoreBackup">直前バックアップ復元</button>
+      </div>
       <div class="field" style="margin-bottom: 8px;">
-        <label for="importFile">既存 enemies.js / JSON を読み込む</label>
+        <label for="importFile">既存 enemies.js / JSON を読み込む（初期データ誤爆ガード付き）</label>
         <input type="file" id="importFile" accept=".js,.json,text/plain" style="padding: 6px; font-size: 12px;" />
       </div>
+      <div class="backup-note" id="backupInfo">退避データ: なし</div>
       <textarea id="outputJs" readonly></textarea>
     </section>
 
@@ -613,6 +618,7 @@
   <script>
     const STORAGE_KEY = 'pokekue_enemies_db_v2';
     const SCHEMA_KEY = 'pokekue_custom_fields_v2';
+    const BACKUP_KEY = 'pokekue_enemies_backup_v2';
 
     const DEFAULT_ENEMIES = [
       {
@@ -647,7 +653,7 @@
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => t.classList.remove('show'), 1800);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2000);
     }
 
     function loadDb() {
@@ -670,6 +676,42 @@
         }
       } catch (e) {}
       return [];
+    }
+
+    function writeBackup(reason = 'auto') {
+      try {
+        const payload = {
+          savedAt: new Date().toLocaleString('ja-JP'),
+          reason,
+          count: enemies.length,
+          enemies
+        };
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(payload));
+        renderBackupInfo();
+      } catch (e) {}
+    }
+
+    function renderBackupInfo() {
+      const el = $('backupInfo');
+      if (!el) return;
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (!raw) {
+          el.textContent = '退避データ: なし';
+          return;
+        }
+        const b = JSON.parse(raw);
+        el.textContent = `退避データ: ${b.count ?? 0}体（${b.savedAt || '不明'} / ${b.reason || ''}）`;
+      } catch (e) {
+        el.textContent = '退避データ: 読込不可';
+      }
+    }
+
+    function isLikelyDefaultData(list) {
+      if (!Array.isArray(list) || list.length !== DEFAULT_ENEMIES.length) return false;
+      const defaultIds = DEFAULT_ENEMIES.map((d) => d.id).join(',');
+      const targetIds = list.map((d) => d?.id).join(',');
+      return defaultIds === targetIds;
     }
 
     function saveAll() {
@@ -726,20 +768,8 @@
         const n = enemies.length + 1;
         const id = `enemy_${String(n).padStart(3, '0')}`;
         enemies.push({
-          id,
-          name: '',
-          attr: '',
-          ai: '',
-          hp: '',
-          mp: '',
-          atk: '',
-          def: '',
-          spd: '',
-          exp: '',
-          gold: '',
-          image: '',
-          actions: [{ skill: 'attack', mp: 0, weight: 100 }],
-          previewDataUrl: ''
+          id, name: '', attr: '', ai: '', hp: '', mp: '', atk: '', def: '', spd: '', exp: '', gold: '', image: '',
+          actions: [{ skill: 'attack', mp: 0, weight: 100 }], previewDataUrl: ''
         });
         selectedIndex = enemies.length - 1;
         saveAll(); renderAll();
@@ -802,8 +832,7 @@
         input.oninput = () => {
           if (input.value === '') delete e[f.key];
           else e[f.key] = f.type === 'number' ? Number(input.value) : input.value;
-          saveAll();
-          syncBlankHighlight();
+          saveAll(); syncBlankHighlight();
         };
         div.querySelector('[data-del-field]').onclick = () => {
           if (!confirm(`項目「${f.label} (${f.key})」を削除しますか？`)) return;
@@ -851,11 +880,8 @@
         const copy = { ...item };
         delete copy.previewDataUrl;
         ['ai', 'hp', 'mp', 'atk', 'def', 'spd', 'exp', 'gold'].forEach((k) => {
-          if (copy[k] === '' || copy[k] === undefined || Number.isNaN(Number(copy[k]))) {
-            copy[k] = 0;
-          } else {
-            copy[k] = Number(copy[k]);
-          }
+          if (copy[k] === '' || copy[k] === undefined || Number.isNaN(Number(copy[k]))) copy[k] = 0;
+          else copy[k] = Number(copy[k]);
         });
         if (!copy.attr) copy.attr = '無';
         if (!copy.name) copy.name = copy.id || '名称未設定';
@@ -869,7 +895,7 @@
     function renderAll() {
       if (selectedIndex >= enemies.length) selectedIndex = Math.max(0, enemies.length - 1);
       renderRoster(); renderHeroPreview(); renderBasicForm();
-      renderCustomFields(); renderActions(); renderOutput();
+      renderCustomFields(); renderActions(); renderOutput(); renderBackupInfo();
     }
 
     function bindBasicInputs() {
@@ -884,11 +910,7 @@
         const handler = () => {
           const e = enemies[selectedIndex];
           if (!e) return;
-          if (type === 'number') {
-            e[key] = el.value === '' ? '' : Number(el.value);
-          } else {
-            e[key] = el.value;
-          }
+          e[key] = type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
           saveAll(); renderRoster(); renderHeroPreview(); syncBlankHighlight();
         };
         el.oninput = handler; el.onchange = handler;
@@ -899,9 +921,8 @@
       const e = enemies[selectedIndex];
       if (!e) return;
       if (!confirm(`「${e.name || e.id}」のステータスをブランクにしますか？`)) return;
-      ['name', 'attr', 'ai', 'hp', 'mp', 'atk', 'def', 'spd', 'exp', 'gold', 'image'].forEach((k) => {
-        e[k] = '';
-      });
+      writeBackup('ブランク化前');
+      ['name', 'attr', 'ai', 'hp', 'mp', 'atk', 'def', 'spd', 'exp', 'gold', 'image'].forEach((k) => { e[k] = ''; });
       customFields.forEach((f) => { delete e[f.key]; });
       saveAll(); renderAll();
       showToast('ステータスをブランクにしました');
@@ -935,8 +956,7 @@
       const ox = Number($('offsetXRange').value);
       const oy = Number($('offsetYRange').value);
 
-      canvas.width = cw;
-      canvas.height = ch;
+      canvas.width = cw; canvas.height = ch;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = smooth;
       if (smooth) ctx.imageSmoothingQuality = 'high';
@@ -960,9 +980,8 @@
       for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 10) continue;
         const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
-        if (tol > 0 && dist <= tol) {
-          d[i + 3] = 0;
-        } else if (!smooth) {
+        if (tol > 0 && dist <= tol) d[i + 3] = 0;
+        else if (!smooth) {
           d[i] = Math.round(Math.round(d[i] / q) * q);
           d[i + 1] = Math.round(Math.round(d[i + 1] / q) * q);
           d[i + 2] = Math.round(Math.round(d[i + 2] / q) * q);
@@ -973,9 +992,7 @@
 
     function makePreviewDataUrl(srcCanvas) {
       const maxSave = 128;
-      if (srcCanvas.width <= maxSave && srcCanvas.height <= maxSave) {
-        return srcCanvas.toDataURL('image/png');
-      }
+      if (srcCanvas.width <= maxSave && srcCanvas.height <= maxSave) return srcCanvas.toDataURL('image/png');
       const tmp = document.createElement('canvas');
       const r = Math.min(maxSave / srcCanvas.width, maxSave / srcCanvas.height);
       tmp.width = Math.max(1, Math.round(srcCanvas.width * r));
@@ -987,14 +1004,9 @@
     }
 
     $('btnResetImgParams').onclick = () => {
-      $('pixelSize').value = '64';
-      $('zoomRange').value = '100';
-      $('bgTolRange').value = '35';
-      $('colorRange').value = '6';
-      $('contrastRange').value = '110';
-      $('offsetXRange').value = '0';
-      $('offsetYRange').value = '0';
-      $('smoothMode').checked = false;
+      $('pixelSize').value = '64'; $('zoomRange').value = '100'; $('bgTolRange').value = '35';
+      $('colorRange').value = '6'; $('contrastRange').value = '110'; $('offsetXRange').value = '0';
+      $('offsetYRange').value = '0'; $('smoothMode').checked = false;
       convertImageToPixel();
       showToast('画像調整をリセットしました');
     };
@@ -1020,6 +1032,7 @@
       if (enemies.length <= 1) { showToast('最低1体は必要です'); return; }
       const e = enemies[selectedIndex];
       if (!confirm(`「${e.name || e.id}」を削除しますか？`)) return;
+      writeBackup('削除前');
       enemies.splice(selectedIndex, 1);
       selectedIndex = Math.max(0, selectedIndex - 1);
       saveAll(); renderAll();
@@ -1082,14 +1095,39 @@
       catch (e) { $('outputJs').select(); document.execCommand('copy'); showToast('コピーしました'); }
     };
 
-    $('btnDownloadJs').onclick = () => {
+    function downloadJs(filename) {
       const blob = new Blob([buildJsCode()], { type: 'text/javascript;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'enemies.js';
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
+    }
+
+    $('btnDownloadJs').onclick = () => {
+      downloadJs('enemies.js');
       showToast('enemies.js を保存しました');
+    };
+
+    $('btnDownloadBackup').onclick = () => {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      downloadJs(`enemies_backup_${stamp}.js`);
+      showToast('日付付きバックアップを保存しました');
+    };
+
+    $('btnRestoreBackup').onclick = () => {
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (!raw) { showToast('退避データがありません'); return; }
+        const b = JSON.parse(raw);
+        if (!Array.isArray(b.enemies) || b.enemies.length === 0) { showToast('復元できません'); return; }
+        if (!confirm(`退避データ（${b.count}体 / ${b.savedAt}）で上書き復元しますか？`)) return;
+        enemies = b.enemies;
+        selectedIndex = 0;
+        saveAll(); renderAll();
+        showToast('直前バックアップを復元しました');
+      } catch (e) { showToast('復元に失敗しました'); }
     };
 
     $('importFile').onchange = (ev) => {
@@ -1104,10 +1142,25 @@
           if (eqIdx === -1 || endIdx === -1) throw new Error();
           const parsed = JSON.parse(txt.slice(eqIdx, endIdx + 1));
           if (!Array.isArray(parsed) || parsed.length === 0) throw new Error();
-          enemies = parsed; selectedIndex = 0;
+
+          if (isLikelyDefaultData(parsed) && !isLikelyDefaultData(enemies)) {
+            const ok = confirm(
+              `警告: 選択したファイルは初期データ（3体）に見えます。\n現在のデータ（${enemies.length}体）を上書きしますか？`
+            );
+            if (!ok) {
+              ev.target.value = '';
+              showToast('初期データによる上書きをキャンセルしました');
+              return;
+            }
+          }
+
+          writeBackup('読込前');
+          enemies = parsed;
+          selectedIndex = 0;
           saveAll(); renderAll();
           showToast(`${enemies.length}体を読み込みました`);
         } catch (err) { showToast('読み込みに失敗しました'); }
+        ev.target.value = '';
       };
       reader.readAsText(file);
     };

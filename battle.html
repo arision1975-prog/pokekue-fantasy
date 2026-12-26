@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>pokekue-fantasy - Multi Battle</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #141c33;
+      --panel-2: #1b2542;
+      --line: #2f3f6b;
+      --text: #eef3ff;
+      --muted: #9fb0d9;
+      --accent: #38bdf8;
+      --hp: #39d98a;
+      --mp: #58a6ff;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+    }
+    .battle-root {
+      height: 100dvh;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr 228px;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas:
+        "topbar   commands"
+        "stage    commands"
+        "log      commands";
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .topbar {
+      grid-area: topbar;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-title { font-size: 13px; font-weight: 800; color: #7dd3fc; }
+    .topbar-meta { font-size: 11px; color: var(--muted); }
+    .topbar-actions { display: flex; gap: 6px; }
+
+    .stage {
+      grid-area: stage;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .enemy-unit, .ally-unit {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px;
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      transition: transform 0.12s ease, outline-color 0.12s ease;
+    }
+    .enemy-unit { min-width: 82px; max-width: 118px; }
+    .enemy-unit.selected { outline: 2px solid var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .ally-unit.active-turn { outline: 2px solid var(--warn); }
+    .dead { opacity: 0.35; filter: grayscale(1); }
+
+    .sprite-box {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(0,0,0,0.28);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .sprite-box img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .unit-name { text-align: center; font-size: 11px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .unit-hp-txt { text-align: center; font-size: 10px; color: var(--muted); }
+
+    /* 横画面：味方HP/MPはキャラの横 */
+    .ally-unit { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 156px; }
+    .bars { width: 96px; font-size: 10px; }
+    .bar { height: 6px; background: #233052; border-radius: 999px; overflow: hidden; margin: 2px 0 5px; }
+    .bar > i { display: block; height: 100%; }
+    .hp-fill { background: var(--hp); }
+    .mp-fill { background: var(--mp); }
+
+    .log {
+      grid-area: log;
+      height: 92px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .commands {
+      grid-area: commands;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-content: start;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+    button.btn-accent { background: #0284c7; border-color: var(--accent); color: #fff; }
+    button.btn-danger { background: #991b1b; border-color: var(--danger); color: #fff; }
+    button:active { transform: scale(0.98); }
+
+    /* 縦画面：中央にステージ、下にコマンド、味方HP/MPはキャラの下 */
+    @media (orientation: portrait) {
+      .battle-root {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas:
+          "topbar"
+          "log"
+          "stage"
+          "commands";
+      }
+      .log { height: 68px; }
+      .enemy-unit { min-width: 72px; max-width: 86px; }
+      .sprite-box { width: 52px; height: 52px; }
+      .ally-unit { flex-direction: column; min-width: 76px; gap: 4px; }
+      .bars { width: 72px; }
+      .commands { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* 編成モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(760px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .modal-title { margin: 0; font-size: 15px; color: #7dd3fc; }
+    .pick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .pick-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #0d1426;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pick-item.checked { border-color: var(--accent); background: #162849; }
+    .pick-item input { accent-color: var(--accent); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="battle-root">
+    <header class="panel topbar">
+      <div>
+        <div class="topbar-title">POKEKUE FANTASY MULTI BATTLE</div>
+        <div class="topbar-meta" id="partySummary">味方0人 vs 敵0体 / Turn 1</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn-sm btn-accent" id="btnOpenParty">編成（味方4/敵8）</button>
+        <button class="btn-sm" id="btnResetBattle">再戦</button>
+      </div>
+    </header>
+
+    <section class="panel stage">
+      <div class="row" id="enemyRow"></div>
+      <div class="row" id="allyRow"></div>
+    </section>
+
+    <section class="panel log" id="logBox"></section>
+
+    <aside class="panel commands">
+      <button id="btnAttack">たたかう</button>
+      <button id="btnSkill">全体スキル</button>
+      <button id="btnGuard">ぼうぎょ</button>
+      <button id="btnEscape">にげる</button>
+      <button id="btnBgm">BGM切替</button>
+    </aside>
+  </div>
+
+  <!-- 編成モーダル -->
+  <div class="modal-backdrop" id="partyModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">バトル編成（味方 1〜4人 / 敵 1〜8体）</h3>
+        <button class="btn-sm" id="btnCloseModal">閉じる</button>
+      </div>
+
+      <div>
+        <div class="topbar-meta" style="margin-bottom:6px;" id="allyCountLabel">味方選択 (0/4)</div>
+        <div class="pick-grid" id="allyPickGrid"></div>
+      </div>
+
+      <div>
+        <div class="topbar-meta" style="margin-bottom:6px;" id="enemyCountLabel">敵選択 (0/8)</div>
+        <div class="pick-grid" id="enemyPickGrid"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn-sm" id="btnAutoPick">おまかせ編成</button>
+        <button class="btn-sm btn-accent" id="btnStartWithSelection">この編成で開始</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_ALLIES = 4;
+    const MAX_ENEMIES = 8;
+
+    const BGM_LIST = {
+      battle: { src: 'audio/bgm_battle.m4a', volume: 0.35, loop: true }
+    };
+
+    const ALLY_ROSTER = [
+      { id: 'hero', name: '勇者', hp: 90, mp: 20, atk: 20, def: 10, spd: 12, image: '' },
+      { id: 'mage', name: '魔導', hp: 60, mp: 45, atk: 14, def: 6, spd: 15, image: '' },
+      { id: 'priest', name: '僧侶', hp: 72, mp: 40, atk: 11, def: 9, spd: 11, image: '' },
+      { id: 'knight', name: '騎士', hp: 110, mp: 10, atk: 17, def: 16, spd: 8, image: '' },
+      { id: 'ranger', name: '弓士', hp: 75, mp: 25, atk: 22, def: 8, spd: 18, image: '' },
+      { id: 'monk', name: '武闘', hp: 95, mp: 15, atk: 24, def: 9, spd: 16, image: '' }
+    ];
+
+    const FALLBACK_ENEMIES = [
+      { id: '001_slime', name: 'スライム', hp: 28, mp: 0, atk: 10, def: 4, spd: 7, image: 'images/enemies/001_slime.png' },
+      { id: '002_siren', name: 'セイレーン', hp: 65, mp: 20, atk: 20, def: 10, spd: 14, image: 'images/enemies/002_siren.png' },
+      { id: '003_dragon', name: 'ドラゴン', hp: 140, mp: 40, atk: 34, def: 20, spd: 16, image: 'images/enemies/003_dragon.png' }
+    ];
+  </script>
+
+  <script src="./data/enemies.js" onerror="window.__ENEMY_LOAD_FAILED__ = true;"></script>
+
+  <script>
+    const normalizeEnemy = (raw, idx) => {
+      const maxHp = Number(raw?.hp ?? raw?.maxHp ?? 30) || 30;
+      const maxMp = Number(raw?.mp ?? raw?.maxMp ?? 0) || 0;
+      return {
+        id: raw?.id || `enemy_${idx + 1}`,
+        name: raw?.name || `敵${idx + 1}`,
+        hp: maxHp,
+        maxHp,
+        mp: maxMp,
+        maxMp,
+        atk: Number(raw?.atk ?? 10) || 10,
+        def: Number(raw?.def ?? 4) || 4,
+        spd: Number(raw?.spd ?? 8) || 8,
+        image: raw?.image || ''
+      };
+    };
+
+    const enemyPool = (typeof ENEMIES !== 'undefined' && Array.isArray(ENEMIES) && ENEMIES.length)
+      ? ENEMIES.map(normalizeEnemy)
+      : FALLBACK_ENEMIES.map(normalizeEnemy);
+
+    let selectedAllyIds = ALLY_ROSTER.slice(0, MAX_ALLIES).map((a) => a.id);
+    let selectedEnemyIds = enemyPool.slice(0, Math.min(MAX_ENEMIES, enemyPool.length)).map((e) => e.id);
+
+    const state = {
+      turn: 1,
+      ended: false,
+      selectedEnemy: 0,
+      guarding: new Set(),
+      allies: [],
+      enemies: [],
+      queue: [],
+      queueCursor: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const pushLog = (html) => {
+      const box = $('logBox');
+      box.innerHTML += `<div>${html}</div>`;
+      box.scrollTop = box.scrollHeight;
+    };
+
+    function buildTurnQueue() {
+      const entries = [
+        ...state.allies.map((a, i) => ({ side: 'ally', index: i, spd: a.spd, name: a.name })),
+        ...state.enemies.map((e, i) => ({ side: 'enemy', index: i, spd: e.spd, name: e.name }))
+      ];
+      entries.sort((a, b) => b.spd - a.spd);
+      state.queue = entries;
+      state.queueCursor = 0;
+    }
+
+    function startBattle() {
+      const alliesSrc = ALLY_ROSTER.filter((a) => selectedAllyIds.includes(a.id)).slice(0, MAX_ALLIES);
+      const enemiesSrc = enemyPool.filter((e) => selectedEnemyIds.includes(e.id)).slice(0, MAX_ENEMIES);
+
+      state.allies = (alliesSrc.length ? alliesSrc : ALLY_ROSTER.slice(0, 1)).map((a) => ({
+        ...a, hp: a.hp, maxHp: a.hp, mp: a.mp, maxMp: a.mp
+      }));
+      state.enemies = (enemiesSrc.length ? enemiesSrc : enemyPool.slice(0, 1)).map((e) => ({
+        ...e, hp: e.maxHp, mp: e.maxMp
+      }));
+
+      state.turn = 1;
+      state.ended = false;
+      state.selectedEnemy = 0;
+      state.guarding.clear();
+      $('logBox').innerHTML = '';
+      buildTurnQueue();
+
+      pushLog(
+        window.__ENEMY_LOAD_FAILED__
+          ? 'フォールバック敵データで開始（data/enemies.js 未配置）'
+          : 'enemies.js 読込完了。戦闘開始！'
+      );
+      advanceUntilPlayerOrEnd();
+      render();
+    }
+
+    function currentActorEntry() {
+      if (state.ended) return null;
+      for (let guard = 0; guard < state.queue.length * 2; guard++) {
+        const entry = state.queue[state.queueCursor % state.queue.length];
+        const unit = entry.side === 'ally' ? state.allies[entry.index] : state.enemies[entry.index];
+        if (unit && unit.hp > 0) return entry;
+        state.queueCursor += 1;
+      }
+      return null;
+    }
+
+    function checkBattleEnd() {
+      if (state.enemies.every((e) => e.hp <= 0)) {
+        state.ended = true;
+        pushLog('<b>勝利！敵グループを撃破した。</b>');
+        return true;
+      }
+      if (state.allies.every((a) => a.hp <= 0)) {
+        state.ended = true;
+        pushLog('<b>全滅…パーティは力尽きた。</b>');
+        return true;
+      }
+      return false;
+    }
+
+    function advanceUntilPlayerOrEnd() {
+      if (checkBattleEnd()) return;
+
+      while (!state.ended) {
+        const entry = currentActorEntry();
+        if (!entry) break;
+        if (entry.side === 'ally') break;
+
+        const enemy = state.enemies[entry.index];
+        const aliveAllies = state.allies.filter((a) => a.hp > 0);
+        if (!aliveAllies.length) break;
+
+        const target = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
+        const rawDmg = Math.max(1, enemy.atk - Math.floor(target.def * 0.4));
+        const dmg = Math.max(1, Math.round(rawDmg * (state.guarding.has(target.id) ? 0.5 : 1)));
+        target.hp = Math.max(0, target.hp - dmg);
+        pushLog(`${enemy.name} の攻撃！ ${target.name} に ${dmg} ダメージ。`);
+
+        state.queueCursor += 1;
+        if (state.queueCursor >= state.queue.length) {
+          state.queueCursor = 0;
+          state.turn += 1;
+          state.guarding.clear();
+        }
+        if (checkBattleEnd()) break;
+      }
+    }
+
+    function finishAllyTurn(actor) {
+      state.queueCursor += 1;
+      if (state.queueCursor >= state.queue.length) {
+        state.queueCursor = 0;
+        state.turn += 1;
+        state.guarding.clear();
+      }
+      if (actor) state.guarding.delete(actor.id);
+      advanceUntilPlayerOrEnd();
+      render();
+    }
+
+    function render() {
+      const activeEntry = currentActorEntry();
+      const activeAllyId = activeEntry?.side === 'ally' ? state.allies[activeEntry.index]?.id : null;
+
+      if (state.enemies[state.selectedEnemy]?.hp <= 0) {
+        const nextIdx = state.enemies.findIndex((e) => e.hp > 0);
+        if (nextIdx !== -1) state.selectedEnemy = nextIdx;
+      }
+
+      $('partySummary').textContent =
+        `味方${state.allies.length}人 vs 敵${state.enemies.length}体 / Turn ${state.turn}`;
+
+      $('enemyRow').innerHTML = state.enemies.map((e, i) => `
+        <div class="enemy-unit ${e.hp <= 0 ? 'dead' : ''} ${state.selectedEnemy === i ? 'selected' : ''}" onclick="selectEnemy(${i})">
+          <div class="sprite-box">${e.image ? `<img src="${e.image}" alt="${e.name}" onerror="this.remove()">` : 'NO IMG'}</div>
+          <div class="unit-name">${e.name}</div>
+          <div class="unit-hp-txt">HP ${Math.max(0, e.hp)}/${e.maxHp}</div>
+        </div>
+      `).join('');
+
+      $('allyRow').innerHTML = state.allies.map((a) => `
+        <div class="ally-unit ${a.hp <= 0 ? 'dead' : ''} ${activeAllyId === a.id ? 'active-turn' : ''}">
+          <div class="sprite-box">${a.image ? `<img src="${a.image}" alt="${a.name}" onerror="this.remove()">` : a.name}</div>
+          <div class="bars">
+            <div>${a.name}</div>
+            <div>HP ${Math.max(0, a.hp)}/${a.maxHp}</div>
+            <div class="bar"><i class="hp-fill" style="width:${Math.max(0, a.hp / a.maxHp * 100)}%"></i></div>
+            <div>MP ${Math.max(0, a.mp)}/${a.maxMp}</div>
+            <div class="bar"><i class="mp-fill" style="width:${Math.max(0, a.mp / Math.max(1, a.maxMp) * 100)}%"></i></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.selectEnemy = (i) => {
+      if (state.enemies[i]?.hp > 0) {
+        state.selectedEnemy = i;
+        render();
+      }
+    };
+
+    $('btnAttack').onclick = () => {
+      const entry = currentActorEntry();
+      if (!entry || entry.side !== 'ally') return;
+      const actor = state.allies[entry.index];
+      let target = state.enemies[state.selectedEnemy];
+      if (!target || target.hp <= 0) target = state.enemies.find((e) => e.hp > 0);
+      if (!target) return;
+
+      const dmg = Math.max(1, actor.atk - Math.floor(target.def * 0.4));
+      target.hp = Math.max(0, target.hp - dmg);
+      pushLog(`${actor.name} のたたかう！ ${target.name} に ${dmg} ダメージ。`);
+      finishAllyTurn(actor);
+    };
+
+    $('btnSkill').onclick = () => {
+      const entry = currentActorEntry();
+      if (!entry || entry.side !== 'ally') return;
+      const actor = state.allies[entry.index];
+      if (actor.mp < 8) return pushLog(`${actor.name} はMPが足りない！`);
+      actor.mp -= 8;
+      state.enemies.forEach((e) => {
+        if (e.hp > 0) {
+          const dmg = Math.max(1, Math.round(actor.atk * 0.85) - Math.floor(e.def * 0.3));
+          e.hp = Math.max(0, e.hp - dmg);
+        }
+      });
+      pushLog(`${actor.name} の全体スキル！敵全体にダメージ。`);
+      finishAllyTurn(actor);
+    };
+
+    $('btnGuard').onclick = () => {
+      const entry = currentActorEntry();
+      if (!entry || entry.side !== 'ally') return;
+      const actor = state.allies[entry.index];
+      state.guarding.add(actor.id);
+      pushLog(`${actor.name} は身を守っている。`);
+      finishAllyTurn(actor);
+    };
+
+    $('btnEscape').onclick = () => {
+      if (state.ended) return;
+      state.ended = true;
+      pushLog('パーティは戦場から逃げ出した！');
+      render();
+    };
+
+    let bgmAudio = null;
+    $('btnBgm').onclick = () => {
+      const cfg = BGM_LIST.battle;
+      if (!cfg) return;
+      if (!bgmAudio) {
+        bgmAudio = new Audio(cfg.src);
+        bgmAudio.loop = Boolean(cfg.loop);
+        bgmAudio.volume = cfg.volume ?? 0.35;
+      }
+      if (bgmAudio.paused) {
+        bgmAudio.play().then(() => pushLog('BGM再生中')).catch(() => pushLog('BGMファイル未配置（正常）'));
+      } else {
+        bgmAudio.pause();
+        pushLog('BGM停止');
+      }
+    };
+
+    /* 編成モーダル制御 */
+    let draftAllies = [];
+    let draftEnemies = [];
+
+    function renderModalLists() {
+      $('allyCountLabel').textContent = `味方選択 (${draftAllies.length}/${MAX_ALLIES})`;
+      $('enemyCountLabel').textContent = `敵選択 (${draftEnemies.length}/${MAX_ENEMIES})`;
+
+      $('allyPickGrid').innerHTML = ALLY_ROSTER.map((a) => {
+        const checked = draftAllies.includes(a.id);
+        return `
+          <label class="pick-item ${checked ? 'checked' : ''}" data-ally="${a.id}">
+            <input type="checkbox" ${checked ? 'checked' : ''} />
+            <span><b>${a.name}</b><br><small>HP${a.hp} SPD${a.spd}</small></span>
+          </label>
+        `;
+      }).join('');
+
+      $('enemyPickGrid').innerHTML = enemyPool.map((e) => {
+        const checked = draftEnemies.includes(e.id);
+        return `
+          <label class="pick-item ${checked ? 'checked' : ''}" data-enemy="${e.id}">
+            <input type="checkbox" ${checked ? 'checked' : ''} />
+            <span><b>${e.name}</b><br><small>HP${e.maxHp} SPD${e.spd}</small></span>
+          </label>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-ally]').forEach((el) => {
+        el.onclick = (ev) => {
+          ev.preventDefault();
+          const id = el.dataset.ally;
+          if (draftAllies.includes(id)) {
+            if (draftAllies.length > 1) draftAllies = draftAllies.filter((x) => x !== id);
+          } else if (draftAllies.length < MAX_ALLIES) {
+            draftAllies.push(id);
+          }
+          renderModalLists();
+        };
+      });
+
+      document.querySelectorAll('[data-enemy]').forEach((el) => {
+        el.onclick = (ev) => {
+          ev.preventDefault();
+          const id = el.dataset.enemy;
+          if (draftEnemies.includes(id)) {
+            if (draftEnemies.length > 1) draftEnemies = draftEnemies.filter((x) => x !== id);
+          } else if (draftEnemies.length < MAX_ENEMIES) {
+            draftEnemies.push(id);
+          }
+          renderModalLists();
+        };
+      });
+    }
+
+    $('btnOpenParty').onclick = () => {
+      draftAllies = [...selectedAllyIds];
+      draftEnemies = [...selectedEnemyIds];
+      renderModalLists();
+      $('partyModal').classList.add('open');
+    };
+    $('btnCloseModal').onclick = () => $('partyModal').classList.remove('open');
+    $('btnAutoPick').onclick = () => {
+      draftAllies = ALLY_ROSTER.slice(0, MAX_ALLIES).map((a) => a.id);
+      draftEnemies = enemyPool.slice(0, Math.min(MAX_ENEMIES, enemyPool.length)).map((e) => e.id);
+      renderModalLists();
+    };
+    $('btnStartWithSelection').onclick = () => {
+      selectedAllyIds = [...draftAllies];
+      selectedEnemyIds = [...draftEnemies];
+      $('partyModal').classList.remove('open');
+      startBattle();
+    };
+    $('btnResetBattle').onclick = startBattle;
+
+    startBattle();
+  </script>
+</body>
+</html>
